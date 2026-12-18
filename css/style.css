@@ -352,3 +352,83 @@ footer.site{margin-top:56px;padding:24px 0;text-align:center;color:var(--text-fa
 }
 .premium-banner p{margin:4px 0 0;color:var(--text-dim);font-size:0.87rem;max-width:440px;}
 .pb-tag{font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--accent);letter-spacing:.5px;text-transform:uppercase;}
+
+/* Архив — общая палитра и навигация */
+:root{
+  color-scheme:dark; --bg:#111615; --bg-alt:#181e1c; --card:#1b2220; --card-hover:#232c29;
+  --text:#f4efe4; --text-dim:#babbb2; --text-faint:#a5aaa1; --accent:#dfbc83;
+  --border:#39403b; --border-soft:#303734; --radius:5px; --ink:#151916;
+}
+:root[data-theme=light]{
+  color-scheme:light; --bg:#f7f4ed; --bg-alt:#eeeae0; --card:#fffdf8; --card-hover:#f1ebe2;
+  --text:#24231f; --text-dim:#585751; --text-faint:#68645e; --accent:#842f31;
+  --accent-soft:#842f3110; --accent-dim:#842f3155; --border:#cec8bd; --border-soft:#ded9ce;
+  --success:#176646; --danger:#962d29; --ink:white;
+}
+[data-theme=light] :is(.btn:not(.outline),.auth-tabs button.active,.cta){color:white;background:var(--accent)}
+[data-theme=light] .streak-pill{color:var(--accent)}
+header.top{background:var(--bg);backdrop-filter:none}
+header.top h1{font:normal 28px Georgia,serif}
+header.top .mark,header.top p,nav.tabs .soon{display:none}
+header.top .title-block{min-width:0}
+header.top .level-pill,.theme-switch{border:none;background:none;padding:5px 0;color:var(--text-dim);font:500 13px Manrope,sans-serif}
+.theme-switch:hover,#headerAccount:hover{color:var(--accent)}
+#headerAccount{overflow:hidden;text-overflow:ellipsis;max-width:155px}
+@media(min-width:1000px){
+  body{padding-left:214px}
+  header.top{position:fixed;inset:0 auto 0 0;width:214px;border-right:1px solid var(--border);overflow:auto;display:flex;flex-direction:column;padding:32px 22px}
+  header.top .inner{display:contents}
+  header.top .title-block{order:-2;flex:none;border-bottom:1px solid var(--border);padding-bottom:22px}
+  header.top nav.tabs{order:-1;flex-direction:column;flex-wrap:nowrap;overflow:visible;margin:22px 0 auto;padding:0 0 32px}
+  header.top nav.tabs button{text-align:left;padding:9px 10px;border:none;border-left:2px solid transparent;border-radius:0}
+  header.top nav.tabs button.active{border-color:var(--accent);background:var(--accent-soft)}
+  header.top .level-pill,.theme-switch{text-align:left;padding:7px 0}
+  .theme-switch{border-top:1px solid var(--border);margin-top:16px;padding-top:20px}
+}
+.wrap:has(.edition){padding:0;max-width:1440px}
+.edition{--gutter:clamp(24px,5vw,86px)}
+.edition button{background:none;color:inherit;font:inherit;border:0;padding:0}
+.edition button:hover{color:var(--accent)}
+.frontispiece{position:relative;isolation:isolate;border-bottom:1px solid var(--border)}
+.frontispiece figure{position:absolute;inset:0 0 0 42%;z-index:-1;margin:0}
+.frontispiece img{width:100%;height:100%;object-fit:cover;object-position:50% 16%;mask-image:linear-gradient(90deg,transparent,#000 38%)}
+.frontispiece figcaption{position:absolute;right:0;bottom:0;background:#101411cc;padding:8px 14px;color:#eee9db;font:italic 14px Georgia,serif}
+.frontispiece a{text-decoration:none}
+.lead-copy{padding:clamp(50px,6vw,104px) 0 clamp(44px,5vw,80px) var(--gutter);width:54%}
+.rubric,.edition small{font:500 12px Manrope,sans-serif;color:var(--text-dim)}
+.rubric{color:var(--accent);letter-spacing:.13em;text-transform:uppercase}
+.edition h2{font:normal clamp(54px,6vw,104px)/.99 Georgia,serif;letter-spacing:-.045em;margin:28px 0 20px}
+.edition h2 em{font-size:.87em}
+.lead-copy p{max-width:32ch;color:var(--text-dim);margin:0 0 28px}
+.lead-actions{display:flex;align-items:center;gap:14px 24px;flex-wrap:wrap;font-size:14px;margin-bottom:12px}
+.edition .begin{background:var(--accent);color:var(--ink);padding:14px 24px;border-radius:3px;font-weight:700}
+.edition .begin:hover{color:var(--ink);filter:brightness(1.09)}
+.desk,.colophon{margin:0 var(--gutter);display:grid;grid-template-columns:1.35fr 1fr;gap:var(--gutter);padding:36px 0}
+.desk h3{font:normal 32px Georgia,serif;margin-bottom:12px}
+.desk section button{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;border-bottom:1px solid var(--border);text-align:left}
+.desk section button:after{content:'→';margin-left:auto;color:var(--accent)}
+.desk .dateday{background:none;border:none;border-radius:0;border-left:1px solid var(--border);margin:0;padding:4px 0 4px var(--gutter)}
+.desk .year-num{font:normal 54px Georgia,serif}
+.desk .year-title{font:normal 22px Georgia,serif;margin:6px 0}
+.desk .year-desc{font-size:14px}
+.colophon{border-top:1px solid var(--border);padding:18px 0;font-size:13px;color:var(--text-dim)}
+.colophon button{text-align:right}
+@media(max-width:999px){
+  header.top nav.tabs{flex-wrap:nowrap;margin-top:8px}
+  header.top nav.tabs button{flex:none}
+  header.top .inner{padding:10px 16px 0;gap:10px}
+  header.top h1{font-size:23px}
+}
+@media(max-width:680px){
+  header.top #headerLevel,header.top #headerStreak{display:none}
+  #headerAccount{max-width:80px}
+  .edition{--gutter:20px}
+  .frontispiece figure{inset:0 0 auto;height:245px}
+  .frontispiece img{mask-image:linear-gradient(black 56%,transparent);object-position:50% 13%}
+  .frontispiece figcaption{top:0;bottom:auto;font-size:11px}
+  .frontispiece:has(figure:not([hidden])) .lead-copy{padding-top:218px}
+  .lead-copy{width:100%;padding:36px 20px}
+  .edition h2{margin:16px 0;font-size:48px}
+  .desk,.colophon{grid-template-columns:1fr;gap:26px;padding:24px 0}
+  .desk .dateday{border:none;padding:0}
+}
