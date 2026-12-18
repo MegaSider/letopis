@@ -283,10 +283,16 @@ function startExamTimer(){
     }
   }, 1000);
 }
+function prepareQuestion(q){
+  if(q.ty !== 'm') return q;
+  const order = shuffle(q.o.map((_, i) => i));
+  return {...q, o:order.map(i => q.o[i]), a:order.indexOf(q.a)};
+}
+
 function beginTest(questions, kind, ctx, opts){
   clearTestTimer();
   const timed = !!(opts && opts.timed);
-  state.test = {questions, kind, ctx, idx:0, correctCount:0, answeredCurrent:false, recorded:false, results:[], timed, timeLeft:(opts && opts.seconds) || 0, timerId:null};
+  state.test = {questions:questions.map(prepareQuestion), kind, ctx, idx:0, correctCount:0, answeredCurrent:false, recorded:false, results:[], timed, timeLeft:(opts && opts.seconds) || 0, timerId:null};
   state.screen = 'test';
   render();
   if(timed) startExamTimer();
@@ -355,7 +361,7 @@ function renderHeaderLevel(){
   const acc = document.getElementById('headerAccount');
   if(state.user){
     const rank = computeRank();
-    acc.textContent = '📜 ' + state.user.name;
+    acc.textContent = state.user.name;
     acc.title = rank.current.title;
   } else {
     acc.textContent = 'Войти';
@@ -377,108 +383,61 @@ function render(){
   app.appendChild((map[state.screen] || renderHome)());
 }
 
+const themeButton = document.createElement('button');
+themeButton.className = 'theme-switch';
+themeButton.type = 'button';
+document.querySelector('header.top .inner').append(themeButton);
+function applyTheme(light){
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  themeButton.textContent = light ? '☾  Тёмная тема' : '☼  Светлая тема';
+}
+let initialLight = false;
+try { initialLight = localStorage.getItem('letopis.theme') === 'light'; } catch {}
+applyTheme(initialLight);
+themeButton.onclick = () => {
+  applyTheme(document.documentElement.dataset.theme !== 'light');
+  try { localStorage.setItem('letopis.theme', document.documentElement.dataset.theme); } catch {}
+};
+
 function renderHome(){
-  const wrap = document.createElement('div');
-  const lvl = computeLevelInfo();
-  const daysLeft = getEgeCountdown();
-  wrap.appendChild(el(`
-    <div class="countdown-bar">
-      <span class="countdown-num">${Math.abs(daysLeft)}</span>
-      <span class="countdown-text">${daysLeft>=0 ? 'дней до ЕГЭ по истории' : 'дней прошло с последнего ЕГЭ по истории'}</span>
-    </div>
-  `));
-  wrap.appendChild(el(`
-    <div class="hero">
-      <div>
-        <h2>Проверь, насколько хорошо ты знаешь историю России</h2>
-        <p>Тесты по правителям (от Ивана III до Путина), эпохам и культуре — с вариантами ответа и короткими письменными ответами,
-        как в первой части ЕГЭ. Система незаметно следит за твоим уровнем подготовки, от A1 до C2.</p>
-        <div class="live-badge" id="liveBadge"></div>
-        <div class="actions">
-          <button class="btn" onclick="startMockExam()">Пробник ЕГЭ · часть 1 (35 мин)</button>
-          <button class="btn outline" onclick="setScreen('levels')">Начать с уровня</button>
-        </div>
+  const count = QUESTIONS.filter(q => q.cat === 'ruler' && q.ref === 'peter1').length;
+  const wrap = el(`<div class="edition">
+    <section class="frontispiece">
+      <figure><img src="${IMG.peter1.replace(/width=\d+/, 'width=960')}" alt="Пётр I">
+        <figcaption><a href="https://commons.wikimedia.org/wiki/File:Peter_I_by_Kneller.jpg" target="_blank" rel="noopener">Г. Кнеллер. Пётр I, 1698 ↗</a></figcaption>
+      </figure>
+      <div class="lead-copy">
+        <div class="rubric">Правители &nbsp; / &nbsp; 1682 — 1725</div>
+        <h2>Пётр I<br><em>и его эпоха</em></h2>
+        <p>Проверь, что ты помнишь о правлении Петра Великого.</p>
+        <div class="lead-actions"><button class="begin">Начать тест →</button>
+          <button data-page="rulers">Все правители</button></div>
+        <small>Вопросов в тесте · ${count}</small>
       </div>
-      <div class="chronicle">
-        <div class="caption">Твой примерный уровень</div>
-        ${renderScaleHTML(lvl)}
-        <div id="dateOfDay"></div>
-      </div>
+    </section>
+    <div class="desk">
+      <section><h3>Практика</h3>
+        <button class="mock">Пробник ЕГЭ <small>35 мин</small></button>
+        <button class="repeat">Повторить даты</button>
+        <button class="review">Разобрать ошибки <small>${state.mistakes.size + state.drillMistakes.length}</small></button>
+        <button data-page="levels">Выбрать уровень</button>
+      </section>
+      <aside id="dateOfDay"></aside>
     </div>
-  `));
+    <div class="colophon"><div class="live-badge" id="liveBadge"></div>
+      <button data-page="premium">Летопись Premium ↗</button></div>
+  </div>`);
+  const portrait = wrap.querySelector('figure img');
+  const fallback = () => portrait.parentElement.hidden = true;
+  portrait.onerror = fallback;
+  if(portrait.complete && !portrait.naturalWidth) fallback();
+  wrap.querySelector('.begin').onclick = () => startRulerTest('peter1');
+  wrap.querySelector('.mock').onclick = startMockExam;
+  wrap.querySelector('.repeat').onclick = startDatesTest;
+  wrap.querySelector('.review').onclick = () => setScreen('general');
+  wrap.querySelectorAll('[data-page]').forEach(b => b.onclick = () => setScreen(b.dataset.page));
   renderDateOfDay(wrap.querySelector('#dateOfDay'));
   renderLiveBadge(wrap.querySelector('#liveBadge'));
-
-  const rulerCount = RULERS.length, periodCount = PERIODS.length, qCount = QUESTIONS.length;
-  const statRow = el(`<div class="stat-row"></div>`);
-  [[rulerCount,'правителей'], [periodCount,'периодов'], [qCount,'вопросов в базе'], [6,'уровней сложности']].forEach(([n,l])=>{
-    statRow.appendChild(el(`<div class="stat-box"><div class="num">${n}</div><div class="lbl">${l}</div></div>`));
-  });
-  wrap.appendChild(statRow);
-
-  const section = document.createElement('div');
-  section.appendChild(el(`<div class="section-head"><h2>С чего начать</h2></div>`));
-  const grid = el(`<div class="grid"></div>`);
-  section.appendChild(grid);
-  wrap.appendChild(section);
-
-  const items = [
-    {title:'Пробник ЕГЭ · часть 1', desc:'19 вопросов, 35 минут — по структуре и таймингу похоже на реальную часть 1 экзамена.', action:()=>startMockExam()},
-    {title:'Тесты по уровню', desc:'От самых базовых вопросов (A1) до экспертных (C2).', action:()=>setScreen('levels')},
-    {title:'Тесты по правителям', desc:'31 правитель — от Ивана III до Путина.', action:()=>setScreen('rulers')},
-    {title:'Тесты по периодам', desc:'От племенных союзов до распада СССР.', action:()=>setScreen('periods')},
-    {title:'Культура и памятники', desc:'Живопись, архитектура, литература с картинками.', action:()=>startCultureTest()},
-    {title:'Полный рандом', desc:'15 случайных вопросов из всей базы.', action:()=>startRandomTest()},
-  ];
-  items.forEach(it=>{
-    const card = el(`
-      <div class="card">
-        <div class="body">
-          <h3>${it.title}</h3>
-          <p class="desc">${it.desc}</p>
-          <button class="cta">Перейти</button>
-        </div>
-      </div>
-    `);
-    card.querySelector('.cta').onclick = it.action;
-    grid.appendChild(card);
-  });
-
-  const section2 = document.createElement('div');
-  section2.style.marginTop = '38px';
-  section2.appendChild(el(`<div class="section-head"><h2>Правители недели</h2><span class="count">случайная подборка</span></div>`));
-  const grid2 = el(`<div class="grid"></div>`);
-  section2.appendChild(grid2);
-  wrap.appendChild(section2);
-  shuffle(RULERS).slice(0,6).forEach(r=>{
-    const imgHtml = r.img ? `<img class="img" src="${r.img}" alt="${r.name}" loading="lazy">` : `<div class="img placeholder">${r.name[0]}</div>`;
-    const card = el(`
-      <div class="card">
-        ${imgHtml}
-        <div class="body">
-          <h3>${r.name}</h3>
-          <div class="years">${r.years}</div>
-          <button class="cta">Пройти тест</button>
-        </div>
-      </div>
-    `);
-    card.querySelector('.cta').onclick = () => startRulerTest(r.id);
-    grid2.appendChild(card);
-  });
-
-  const promo = el(`
-    <div class="premium-banner" style="margin-top:38px">
-      <div>
-        <div class="pb-tag">✨ Скоро</div>
-        <h3 style="margin-top:6px">Летопись Premium</h3>
-        <p>Полные пробники ЕГЭ, разбор персональных пробелов по темам и конспекты — в разработке.</p>
-      </div>
-      <button class="btn outline">Узнать первым</button>
-    </div>
-  `);
-  promo.querySelector('.btn').onclick = () => setScreen('premium');
-  wrap.appendChild(promo);
-
   return wrap;
 }
 
